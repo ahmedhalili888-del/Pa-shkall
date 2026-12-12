@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F172A" />
+  <title>Pa Shkallë — Harta e Vendeve të Aksesueshme</title>
+  <!-- Tailwind CSS -->
+  <script src="tailwind.js"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              teal: '#0D9488',
+              tealDark: '#0F766E',
+              tealLight: '#CCFBF1',
+              navy: '#0F172A',
+              amber: '#D97706',
+              amberLight: '#FEF3C7',
+              emerald: '#059669',
+              emeraldLight: '#D1FAE5',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Stile bazë për aksesueshmëri, fokus të qartë dhe animacione të buta */
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Fokus i lartë dhe i dukshëm për tastierë */
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid #0D9488;
+      outline-offset: 2px;
+    }
+
+    /* Scrollbar i pastër */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Animacioni i pikave në hartë */
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.45); opacity: 0; }
+      100% { transform: scale(0.95); opacity: 0; }
+    }
+    .pin-pulse {
+      animation: pulseRing 2.2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Mesazh njoftimi (Toast) në vend të alert() -->
+  <div id="toast-container" aria-live="polite" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- HEADER / SHIRITI KRYESOR -->
+  <header class="bg-white border-b-2 border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+      <!-- Logo & Emri i Aplikacionit -->
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-brand-teal flex items-center justify-center text-white shadow-md shadow-teal-600/20 shrink-0">
+          <!-- Ikona simbolike e rampës së aksesueshme -->
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="5" r="2" />
+            <path d="M9 10v5h4l2 4" />
+            <path d="M6 15a4 4 0 1 0 6.5 3.1" />
+            <path d="M3 21h18L21 15" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-slate-900">
+              Pa Shkallë
+            </h1>
+            <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+              100% i Aksesueshëm
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 font-medium">
+            Ambiente, kafene &amp; qendra me rampë suporti
+          </p>
+        </div>
+      </div>
+
+      <!-- Butonat e veprimit në krye -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <!-- Kontrolli i madhësisë së tekstit për aksesueshmëri -->
+        <button
+          id="toggle-large-text"
+          type="button"
+          onclick="toggleTextScale()"
+          title="Ndrysho madhësinë e shkronjave"
+          class="min-h-[48px] px-3.5 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-sm flex items-center gap-1.5 transition"
+          aria-pressed="false"
+        >
+          <span class="text-base">A+</span>
+          <span class="hidden md:inline">Tekst i Madh</span>
+        </button>
+
+        <!-- Butoni + Shto një vend -->
+        <button
+          type="button"
+          onclick="openAddModal()"
+          class="min-h-[48px] px-4 sm:px-5 rounded-xl bg-brand-teal hover:bg-brand-tealDark text-white font-bold text-sm sm:text-base shadow-md shadow-teal-600/20 flex items-center gap-2 transition active:scale-[0.98]"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span>Shto një vend</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SEKSIONI HERO & STATISTIKA TË SHPEJTA -->
+  <section class="bg-gradient-to-br from-slate-900 via-slate-800 to-teal-950 text-white border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="max-w-2xl">
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold leading-tight">
+            Lëviz lirshëm, <span class="text-teal-300">pa pengesa dhe pa shkallë.</span>
+          </h2>
+          <p class="mt-2 text-slate-300 text-sm sm:text-base leading-relaxed">
+            Zbulo ambiente publike, kafene dhe qendra të verifikuara me rampa suporti, hyrje në nivel të rrafshët, ashensorë dhe tualete të përshtatura.
+          </p>
+        </div>
+
+        <!-- Statistikat e verifikuara -->
+        <div class="grid grid-cols-3 gap-3 sm:gap-4 shrink-0">
+          <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-3.5 sm:px-5 text-center">
+            <div id="stat-total" class="font-display text-2xl sm:text-3xl font-extrabold text-teal-300">8</div>
+            <div class="text-xs sm:text-sm text-slate-200 font-medium mt-0.5">Vende të Verifikuara</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-3.5 sm:px-5 text-center">
+            <div id="stat-ramps" class="font-display text-2xl sm:text-3xl font-extrabold text-emerald-300">100%</div>
+            <div class="text-xs sm:text-sm text-slate-200 font-medium mt-0.5">Me Rampë / Nivel 0</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-3.5 sm:px-5 text-center">
+            <div id="stat-cities" class="font-display text-2xl sm:text-3xl font-extrabold text-amber-300">3</div>
+            <div class="text-xs sm:text-sm text-slate-200 font-medium mt-0.5">Qytete Kryesore</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANELI I KËRKIMIT DHE FILTRAVE TË AKSESUESHMËRISË -->
+  <section aria-label="Kërkimi dhe filtrat" class="bg-white border-b-2 border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-4">
+      
+      <!-- Rreshti 1: Shiriti i kërkimit + Filtrat e Kategorisë -->
+      <div class="flex flex-col lg:flex-row gap-3.5 items-stretch lg:items-center justify-between">
+        <!-- Inputi i kërkimit -->
+        <div class="relative flex-1 max-w-xl">
+          <label for="search-input" class="sr-only">Kërko sipas emrit, lagjes ose qytetit</label>
+          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Kërko emër vendi, lagje ose qytet (p.sh. Blloku, Tiranë, Prishtinë)..."
+            class="w-full min-h-[50px] pl-11 pr-10 rounded-xl border-2 border-slate-300 bg-slate-50 focus:bg-white text-slate-900 placeholder-slate-500 text-sm sm:text-base font-medium transition"
+            oninput="handleSearch(this.value)"
+          />
+          <button
+            id="clear-search-btn"
+            type="button"
+            onclick="clearSearch()"
+            class="hidden absolute inset-y-0 right-0 pr-3.5 items-center text-slate-400 hover:text-slate-700"
+            aria-label="Pastro kërkimin"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Kategoritë (Pills) -->
+        <div role="group" aria-label="Kategoritë e vendeve" class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-category="all"
+            onclick="setCategory('all')"
+            class="category-btn min-h-[48px] px-4 rounded-xl font-bold text-sm border-2 transition flex items-center gap-2 bg-slate-900 text-white border-slate-900"
+          >
+            <span>Të gjitha</span>
+          </button>
+          <button
+            type="button"
+            data-category="ambiente"
+            onclick="setCategory('ambiente')"
+            class="category-btn min-h-[48px] px-4 rounded-xl font-bold text-sm border-2 transition flex items-center gap-2 bg-white text-slate-700 border-slate-300 hover:border-teal-600"
+          >
+            <span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span>
+            <span>Ambiente</span>
+          </button>
+          <button
+            type="button"
+            data-category="kafene"
+            onclick="setCategory('kafene')"
+            class="category-btn min-h-[48px] px-4 rounded-xl font-bold text-sm border-2 transition flex items-center gap-2 bg-white text-slate-700 border-slate-300 hover:border-amber-600"
+          >
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span>
+            <span>Kafene</span>
+          </button>
+          <button
+            type="button"
+            data-category="qendra"
+            onclick="setCategory('qendra')"
+            class="category-btn min-h-[48px] px-4 rounded-xl font-bold text-sm border-2 transition flex items-center gap-2 bg-white text-slate-700 border-slate-300 hover:border-blue-600"
+          >
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+            <span>Qendra</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Rreshti 2: Filtrat specifikë të suportit dhe aksesueshmërisë -->
+      <div class="pt-1 flex flex-wrap items-center gap-2.5">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mr-1">
+          Filtra Suporti:
+        </span>
+
+        <button
+          type="button"
+          data-feature="ramp"
+          onclick="toggleFeatureFilter('ramp')"
+          aria-pressed="false"
+          class="feature-btn min-h-[44px] px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold flex items-center gap-2 transition"
+        >
+          <span>♿ Pa shkallë / Rampë</span>
+        </button>
+
+        <button
+          type="button"
+          data-feature="toilet"
+          onclick="toggleFeatureFilter('toilet')"
+          aria-pressed="false"
+          class="feature-btn min-h-[44px] px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold flex items-center gap-2 transition"
+        >
+          <span>🚻 Tualet i përshtatur</span>
+        </button>
+
+        <button
+          type="button"
+          data-feature="elevator"
+          onclick="toggleFeatureFilter('elevator')"
+          aria-pressed="false"
+          class="feature-btn min-h-[44px] px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold flex items-center gap-2 transition"
+        >
+          <span>🛗 Ashensor</span>
+        </button>
+
+        <button
+          type="button"
+          data-feature="staff"
+          onclick="toggleFeatureFilter('staff')"
+          aria-pressed="false"
+          class="feature-btn min-h-[44px] px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold flex items-center gap-2 transition"
+        >
+          <span>🤝 Staf suportues</span>
+        </button>
+
+        <button
+          type="button"
+          data-feature="wide"
+          onclick="toggleFeatureFilter('wide')"
+          aria-pressed="false"
+          class="feature-btn min-h-[44px] px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold flex items-center gap-2 transition"
+        >
+          <span>↔️ Hapësirë e gjerë</span>
+        </button>
+
+        <button
+          id="reset-filters-btn"
+          type="button"
+          onclick="resetAllFilters()"
+          class="hidden min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-rose-700 hover:bg-rose-50 underline transition"
+        >
+          Rivendos filtrat
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- KONTROLLI I PAMJES NË MOBILE (Lista vs Harta) -->
+  <div class="lg:hidden bg-slate-100 px-4 pt-4">
+    <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-200 rounded-2xl">
+      <button
+        id="mobile-tab-list"
+        type="button"
+        onclick="switchMobileView('list')"
+        class="min-h-[46px] rounded-xl bg-white text-slate-900 font-bold text-sm shadow-sm transition"
+      >
+        📋 Lista (<span id="mobile-list-count">8</span>)
+      </button>
+      <button
+        id="mobile-tab-map"
+        type="button"
+        onclick="switchMobileView('map')"
+        class="min-h-[46px] rounded-xl text-slate-700 font-bold text-sm transition"
+      >
+        🗺️ Harta Interaktive
+      </button>
+    </div>
+  </div>
+
+  <!-- ZONA KRYESORE: LISTA E VENDEVE + HARTA INTERAKTIVE -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- KOLONA E MAJTË: LISTA E KARTAVE (7 kolona në desktop) -->
+      <div id="list-panel" class="lg:col-span-7 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display font-bold text-lg text-slate-900">
+            Rezultatet e gjetura (<span id="results-count" class="text-brand-teal">8</span>)
+          </h3>
+          <span class="text-xs sm:text-sm text-slate-600 font-medium">
+            Renditur sipas aksesueshmërisë
+          </span>
+        </div>
+
+        <!-- Kontejneri i kartave -->
+        <div id="places-list" class="space-y-4">
+          <!-- Kartat gjenerohen dinamikisht nga JS -->
+        </div>
+
+        <!-- Gjendja kur nuk ka rezultate -->
+        <div id="empty-state" class="hidden bg-white border-2 border-dashed border-slate-300 rounded-3xl p-8 text-center">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center text-3xl mb-3">
+            🔍
+          </div>
+          <h4 class="font-display font-bold text-xl text-slate-900">Nuk u gjet asnjë vend me këta filtra</h4>
+          <p class="text-slate-600 text-sm sm:text-base mt-1.5 max-w-md mx-auto">
+            Provo të heqësh disa filtra ose shto një vend të ri që ti e di se ka rampë suporti.
+          </p>
+          <div class="mt-5 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onclick="resetAllFilters()"
+              class="min-h-[48px] px-5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 font-bold text-sm text-slate-800"
+            >
+              Shfaq të gjitha vendet
+            </button>
+            <button
+              type="button"
+              onclick="openAddModal()"
+              class="min-h-[48px] px-5 rounded-xl bg-brand-teal hover:bg-brand-tealDark text-white font-bold text-sm"
+            >
+              + Shto këtë vend
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KOLONA E DJATHTË: HARTA INTERAKTIVE (5 kolona në desktop, sticky) -->
+      <aside id="map-panel" class="hidden lg:block lg:col-span-5 lg:sticky lg:top-24">
+        <div class="bg-white border-2 border-slate-200 rounded-3xl shadow-md overflow-hidden">
+          <!-- Kryeja e hartës -->
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
+              <h3 class="font-display font-bold text-base text-slate-900">Harta e Aksesueshmërisë</h3>
+            </div>
+            <!-- Kontrollet e Zoom-it -->
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                onclick="zoomMap(0.15)"
+                aria-label="Zmadho hartën"
+                class="w-10 h-10 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 font-bold text-lg text-slate-800 flex items-center justify-center"
+              >
+                +
+              </button>
+              <button
+                type="button"
+                onclick="zoomMap(-0.15)"
+                aria-label="Zvogëlo hartën"
+                class="w-10 h-10 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 font-bold text-lg text-slate-800 flex items-center justify-center"
+              >
+                −
+              </button>
+              <button
+                type="button"
+                onclick="resetMapZoom()"
+                aria-label="Rivendos hartën"
+                class="h-10 px-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 font-bold text-xs text-slate-700"
+              >
+                100%
+              </button>
+            </div>
+          </div>
+
+          <!-- Zona e Hartës SVG Interaktive -->
+          <div class="relative w-full h-[460px] bg-[#E8F1F5] overflow-hidden select-none">
+            <div id="map-viewport" class="w-full h-full transition-transform duration-300 origin-center">
+              <svg id="city-map-svg" viewBox="0 0 600 500" class="w-full h-full" role="img" aria-label="Hartë interaktive e vendeve pa shkallë">
+                <!-- Sfondi i hartës & Zona e gjelbër (Parqe) -->
+                <rect width="600" height="500" fill="#EDF4F7" />
+                <path d="M 30 40 Q 130 20 180 95 T 120 190 Q 40 175 30 40 Z" fill="#D1FAE5" opacity="0.8" />
+                <path d="M 410 310 Q 520 290 560 370 T 470 465 Q 390 430 410 310 Z" fill="#D1FAE5" opacity="0.8" />
+                
+                <!-- Lumi / Bulevardi Ujor -->
+                <path d="M 0 265 Q 160 245 300 270 T 600 250" fill="none" stroke="#BAE6FD" stroke-width="22" stroke-linecap="round" />
+                <path d="M 0 265 Q 160 245 300 270 T 600 250" fill="none" stroke="#7DD3FC" stroke-width="3" stroke-dasharray="10 8" />
+
+                <!-- Rrjeti i Rrugëve Kryesore -->
+                <g stroke="#FFFFFF" stroke-width="12" stroke-linecap="round">
+                  <line x1="80" y1="0" x2="140" y2="500" />
+                  <line x1="310" y1="0" x2="290" y2="500" />
+                  <line x1="480" y1="0" x2="450" y2="500" />
+                  <line x1="0" y1="120" x2="600" y2="145" />
+                  <line x1="0" y1="385" x2="600" y2="365" />
+                </g>
+                <g stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 6">
+                  <line x1="80" y1="0" x2="140" y2="500" />
+                  <line x1="310" y1="0" x2="290" y2="500" />
+                  <line x1="480" y1="0" x2="450" y2="500" />
+                  <line x1="0" y1="120" x2="600" y2="145" />
+                  <line x1="0" y1="385" x2="600" y2="365" />
+                </g>
+
+                <!-- Etiketat e zonave në hartë -->
+                <text x="58" y="88" fill="#065F46" font-size="11" font-weight="700" font-family="Inter, sans-serif">PARKU QENDROR</text>
+                <text x="235" y="110" fill="#475569" font-size="11" font-weight="700" font-family="Inter, sans-serif">BULEVARDI KRYESOR</text>
+                <text x="430" y="385" fill="#065F46" font-size="11" font-weight="700" font-family="Inter, sans-serif">ZONA E LIQENIT</text>
+                <text x="165" y="355" fill="#475569" font-size="11" font-weight="700" font-family="Inter, sans-serif">LAGJJA E RE</text>
+
+                <!-- Vendndodhja e përdoruesit (Ti je këtu) -->
+                <g transform="translate(298, 225)">
+                  <circle r="16" fill="#2563EB" opacity="0.2" class="pin-pulse" />
+                  <circle r="7" fill="#2563EB" stroke="#FFFFFF" stroke-width="2.5" />
+                  <rect x="-32" y="-28" width="64" height="18" rx="6" fill="#0F172A" />
+                  <text x="0" y="-16" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="Inter, sans-serif">Ti je këtu</text>
+                </g>
+
+                <!-- Grupi ku shtohen pikat (pins) e vendeve -->
+                <g id="map-pins-layer"></g>
+              </svg>
+            </div>
+
+            <!-- Karta e vogël Popup kur klikohet një pikë në hartë -->
+            <div id="map-popup" class="hidden absolute bottom-3 left-3 right-3 bg-white/95 backdrop-blur-md border-2 border-teal-600 rounded-2xl p-3.5 shadow-xl transition-all">
+              <!-- Mbushur dinamikisht nga JS -->
+            </div>
+          </div>
+
+          <!-- Legjenda e hartës -->
+          <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700">
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-teal-600 inline-block"></span>
+              <span>Ambiente</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-amber-600 inline-block"></span>
+              <span>Kafene</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-blue-600 inline-block"></span>
+              <span>Qendra</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-indigo-600 ring-2 ring-indigo-200 inline-block"></span>
+              <span>Pozicioni yt</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- MODAL 1: DETAJET E PLOTË TË AKSESUESHMËRISË PËR NJË VEND -->
+  <div id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white border-2 border-slate-200 rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
+      <div id="detail-content">
+        <!-- Përmbajtja gjenerohet dinamikisht -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: FORMULARI PËR TË SHTUAR NJË VEND TË RI (+ Shto një vend) -->
+  <div id="add-modal" role="dialog" aria-modal="true" aria-labelledby="add-modal-title" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white border-2 border-slate-200 rounded-3xl max-w-xl w-full shadow-2xl overflow-hidden my-auto">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 id="add-modal-title" class="font-display font-bold text-xl">Shto një vend Pa Shkallë</h3>
+          <p class="text-xs text-slate-300 mt-0.5">Ndihmo komunitetin duke ndarë vende me rampë ose suport.</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeAddModal()"
+          aria-label="Mbyll dritaren"
+          class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white font-bold"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form id="add-place-form" onsubmit="submitNewPlace(event)" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="new-name" class="block text-sm font-bold text-slate-800 mb-1">Emri i vendit *</label>
+            <input id="new-name" required type="text" placeholder="p.sh. Kafe Panorama" class="w-full min-h-[48px] px-3.5 rounded-xl border-2 border-slate-300 focus:border-brand-teal text-sm font-medium" />
+          </div>
+          <div>
+            <label for="new-category" class="block text-sm font-bold text-slate-800 mb-1">Kategoria *</label>
+            <select id="new-category" required class="w-full min-h-[48px] px-3.5 rounded-xl border-2 border-slate-300 focus:border-brand-teal text-sm font-bold bg-white">
+              <option value="kafene">Kafene / Lokal</option>
+              <option value="ambiente">Ambient Publik / Park / Muze</option>
+              <option value="qendra">Qendër (Shëndetësore / Sportive / Kulturore)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="new-city" class="block text-sm font-bold text-slate-800 mb-1">Qyteti *</label>
+            <input id="new-city" required type="text" placeholder="p.sh. Tiranë, Prishtinë, Shkodër" class="w-full min-h-[48px] px-3.5 rounded-xl border-2 border-slate-300 focus:border-brand-teal text-sm font-medium" />
+          </div>
+          <div>
+            <label for="new-address" class="block text-sm font-bold text-slate-800 mb-1">Lagjja / Rruga *</label>
+            <input id="new-address" required type="text" placeholder="p.sh. Rruga Myslym Shyri" class="w-full min-h-[48px] px-3.5 rounded-xl border-2 border-slate-300 focus:border-brand-teal text-sm font-medium" />
+          </div>
+        </div>
+
+        <div>
+          <label for="new-entrance" class="block text-sm font-bold text-slate-800 mb-1">Përshkrimi i hyrjes dhe rampës *</label>
+          <input id="new-entrance" required type="text" placeholder="p.sh. Hyrje në nivel 0 me rampë të gjerë 130cm dhe derë automatike" class="w-full min-h-[48px] px-3.5 rounded-xl border-2 border-slate-300 focus:border-brand-teal text-sm font-medium" />
+        </div>
+
+        <!-- Zgjedhja e lehtësirave -->
+        <div>
+          <span class="block text-sm font-bold text-slate-800 mb-2">Lehtësirat e disponueshme:</span>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border-2 border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" name="features" value="ramp" checked class="w-5 h-5 accent-teal-600 rounded" />
+              <span class="text-sm font-bold text-slate-800">Pa shkallë / Rampë</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border-2 border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" name="features" value="toilet" class="w-5 h-5 accent-teal-600 rounded" />
+              <span class="text-sm font-bold text-slate-800">Tualet i përshtatur</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border-2 border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" name="features" value="elevator" class="w-5 h-5 accent-teal-600 rounded" />
+              <span class="text-sm font-bold text-slate-800">Ashensor</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border-2 border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" name="features" value="staff" checked class="w-5 h-5 accent-teal-600 rounded" />
+              <span class="text-sm font-bold text-slate-800">Staf suportues</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border-2 border-slate-200 hover:bg-slate-50 cursor-pointer col-span-2">
+              <input type="checkbox" name="features" value="wide" class="w-5 h-5 accent-teal-600 rounded" />
+              <span class="text-sm font-bold text-slate-800">Hapësirë e gjerë lëvizjeje mes tavolinave</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-3 border-t border-slate-200">
+          <button
+            type="button"
+            onclick="closeAddModal()"
+            class="min-h-[48px] px-5 rounded-xl border-2 border-slate-300 font-bold text-sm text-slate-700 hover:bg-slate-100"
+          >
+            Anulo
+          </button>
+          <button
+            type="submit"
+            class="min-h-[48px] px-6 rounded-xl bg-brand-teal hover:bg-brand-tealDark text-white font-bold text-sm shadow-md"
+          >
+            Ruaj dhe Publiko
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-slate-200 mt-12 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-600">
+      <div class="flex items-center gap-2 font-bold text-slate-800">
+        <span class="text-brand-teal">♿ Pa Shkallë</span> — Një qytet i hapur për të gjithë.
+      </div>
+      <p class="text-xs sm:text-sm text-center sm:text-right">
+        Dizajnuar me kontrast të lartë dhe standarde të aksesueshmërisë universale.
+      </p>
+    </div>
+  </footer>
+
+  <!-- LOGJIKA E APLIKACIONIT (JAVASCRIPT) -->
+  <script>
+    // Të dhëna shembull reale në shqip (Ambiente, Kafene, Qendra)
+    let placesData = [
+      {
+        id: 1,
+        name: "Kafe Botanika & Bistro",
+        category: "kafene",
+        city: "Tiranë",
+        address: "Rruga Ibrahim Rugova, Blloku",
+        distance: "350 m",
+        rating: 4.9,
+        verifiedCount: 34,
+        badgeText: "Pa Shkallë ✓",
+        entranceSummary: "Hyrje në nivel 0 me rampë të integruar (gjerësi 140 cm) dhe verandë të rrafshët.",
+        features: ["ramp", "toilet", "staff", "wide"],
+        checklist: {
+          entrance: "Nivel 0 i rrafshët, pa asnjë prag",
+          rampWidth: "140 cm, pjerrësi e lehtë 5%",
+          doorWidth: "110 cm (derë e dyfishtë e hapur)",
+          restroom: "Tualet i përshtatur në katin përdhes me mbajtëse anësore",
+          parking: "2 vende parkimi të rezervuara 25m larg hyrjes",
+          staffNote: "Stafi është i trajnuar dhe ofron menu me shkrim të madh."
+        },
+        coords: { x: 240, y: 180 },
+        notes: [
+          { author: "Arben K.", text: "Shumë e lehtë për të hyrë me karrige elektrike, tavolinat kanë hapësirë bollshme." },
+          { author: "Elira M.", text: "Tualeti i përshtatur është i pastër dhe në të njëjtin kat." }
+        ]
+      },
+      {
+        id: 2,
+        name: "Parku i Madh & Shëtitorja e Liqenit",
+        category: "ambiente",
+        city: "Tiranë",
+        address: "Hyrja Kryesore, Diga e Liqenit",
+        distance: "600 m",
+        rating: 5.0,
+        verifiedCount: 58,
+        badgeText: "100% Pa Shkallë ✓",
+        entranceSummary: "Shtigje të asfaltuara të gjera, pa shkallë dhe me korsi të dedikuara.",
+        features: ["ramp", "toilet", "wide"],
+        checklist: {
+          entrance: "Hyrje e hapur pa pengesa dhe pa bordura",
+          rampWidth: "Shtigje me gjerësi mbi 3 metra",
+          doorWidth: "Ambient i hapur",
+          restroom: "Kabina higjienike të aksesueshme pranë hyrjes veriore",
+          parking: "Parkim i dedikuar falas pranë hyrjes",
+          staffNote: "Pika informacioni me akses të rrafshët."
+        },
+        coords: { x: 465, y: 350 },
+        notes: [
+          { author: "Dritan L.", text: "Ideal për shëtitje të gjata, pjerrësitë janë shumë të buta." }
+        ]
+      },
+      {
+        id: 3,
+        name: "Qendra Komunitare & Kulturore 'Ura'",
+        category: "qendra",
+        city: "Prishtinë",
+        address: "Bulevardi Nënë Tereza, Qendër",
+        distance: "450 m",
+        rating: 4.9,
+        verifiedCount: 41,
+        badgeText: "Me Rampë Suporti ✓",
+        entranceSummary: "Rampë metalike me parmakë të dyfishtë, ashensor panoramik dhe staf asistence.",
+        features: ["ramp", "toilet", "elevator", "staff", "wide"],
+        checklist: {
+          entrance: "Rampë e certifikuar me parmakë në të dyja anët",
+          rampWidth: "150 cm me sipërfaqe kundër rrëshqitjes",
+          doorWidth: "120 cm me sensor automatik",
+          restroom: "Tualet i përshtatur në çdo kat",
+          parking: "Nëntokësor me ashensor direkt në sallë",
+          staffNote: "Asistent i dedikuar në recepsion për orientim."
+        },
+        coords: { x: 315, y: 125 },
+        notes: [
+          { author: "Vjosa B.", text: "Ashensori është i gjerë dhe butonat janë në lartësinë e duhur." }
+        ]
+      },
+      {
+        id: 4,
+        name: "Biblioteka Publike 'Marin Barleti'",
+        category: "ambiente",
+        city: "Shkodër",
+        address: "Rruga 13 Dhjetori, Qendër",
+        distance: "800 m",
+        rating: 4.8,
+        verifiedCount: 22,
+        badgeText: "Pa Shkallë ✓",
+        entranceSummary: "Hyrje anësore me rampë të gjerë guri, ashensor për sallat e leximit dhe tavolina të larta.",
+        features: ["ramp", "toilet", "elevator", "staff"],
+        checklist: {
+          entrance: "Rampë anësore e ndriçuar mirë",
+          rampWidth: "130 cm",
+          doorWidth: "105 cm",
+          restroom: "Tualet i aksesueshëm në katin e parë",
+          parking: "Vend parkimi i rezervuar përballë hyrjes",
+          staffNote: "Bibliotekarët ndihmojnë me marrjen e librave nga raftet e larta."
+        },
+        coords: { x: 115, y: 105 },
+        notes: [
+          { author: "Gentian P.", text: "Tavolinat e leximit janë të përshtatura për lartësinë e karriges me rrota." }
+        ]
+      },
+      {
+        id: 5,
+        name: "Kafene & Pastiçeri 'Artigiano'",
+        category: "kafene",
+        city: "Prishtinë",
+        address: "Lagjja Pejton, Rruga Garibaldi",
+        distance: "520 m",
+        rating: 4.7,
+        verifiedCount: 19,
+        badgeText: "Me Rampë Suporti ✓",
+        entranceSummary: "Rampë portative e fiksuar me siguri në hyrje dhe hapësirë e gjerë në sallën kryesore.",
+        features: ["ramp", "staff", "wide"],
+        checklist: {
+          entrance: "Rampë e fortë alumini në hyrjen kryesore",
+          rampWidth: "120 cm",
+          doorWidth: "100 cm",
+          restroom: "Tualet standard në katin përdhes (derë 85 cm)",
+          parking: "Parkim në rrugë 15m larg",
+          staffNote: "Shërbim i shpejtë në tavolinë dhe personel shumë ndihmues."
+        },
+        coords: { x: 195, y: 330 },
+        notes: [
+          { author: "Sara T.", text: "Kafe e mrekullueshme dhe hyrje pa asnjë vështirësi." }
+        ]
+      },
+      {
+        id: 6,
+        name: "Qendra e Fizioterapisë & Sportit 'Jeta'",
+        category: "qendra",
+        city: "Tiranë",
+        address: "Rruga e Kavajës, Pranë Qendrës",
+        distance: "900 m",
+        rating: 5.0,
+        verifiedCount: 47,
+        badgeText: "100% Pa Shkallë ✓",
+        entranceSummary: "Ndërtuar posaçërisht pa asnjë shkallë, dyer automatike, pishinë me ashensor hidraulik.",
+        features: ["ramp", "toilet", "elevator", "staff", "wide"],
+        checklist: {
+          entrance: "Hyrje e rrafshët me dyer automatike rrëshqitëse",
+          rampWidth: "Hyrje direkte në nivel 0",
+          doorWidth: "140 cm",
+          restroom: "Dhoma zhveshjeje dhe tualete të plota të aksesueshme",
+          parking: "Parkim privat falas para derës",
+          staffNote: "Ekip mjekësor dhe fizioterapistë të specializuar."
+        },
+        coords: { x: 470, y: 155 },
+        notes: [
+          { author: "Kledi H.", text: "Standardi më i lartë i aksesueshmërisë që kam parë." }
+        ]
+      }
+    ];
+
+    // Gjendja e filtrave aktivë
+    let state = {
+      search: "",
+      category: "all",
+      features: [],
+      selectedPlaceId: null,
+      mapScale: 1,
+      largeText: false
+    };
+
+    // Etiketat e lehtësirave në shqip
+    const featureLabels = {
+      ramp: { icon: "♿", label: "Pa shkallë / Rampë" },
+      toilet: { icon: "🚻", label: "Tualet i përshtatur" },
+      elevator: { icon: "🛗", label: "Ashensor" },
+      staff: { icon: "🤝", label: "Staf suportues" },
+      wide: { icon: "↔️", label: "Hapësirë e gjerë" }
+    };
+
+    const categoryMeta = {
+      ambiente: { label: "Ambient", color: "#0D9488", bgClass: "bg-teal-100 text-teal-900 border-teal-300" },
+      kafene: { label: "Kafene", color: "#D97706", bgClass: "bg-amber-100 text-amber-900 border-amber-300" },
+      qendra: { label: "Qendër", color: "#2563EB", bgClass: "bg-blue-100 text-blue-900 border-blue-300" }
+    };
+
+    // Filtrimi i të dhënave
+    function getFilteredPlaces() {
+      return placesData.filter(place => {
+        // Filtri i kategorisë
+        if (state.category !== "all" && place.category !== state.category) {
+          return false;
+        }
+        // Filtri i kërkimit me tekst
+        if (state.search.trim() !== "") {
+          const q = state.search.toLowerCase();
+          const matchText =
+            place.name.toLowerCase().includes(q) ||
+            place.city.toLowerCase().includes(q) ||
+            place.address.toLowerCase().includes(q) ||
+            place.entranceSummary.toLowerCase().includes(q);
+          if (!matchText) return false;
+        }
+        // Filtrat e lehtësirave (duhet t'i ketë të gjitha të përzgjedhurat)
+        if (state.features.length > 0) {
+          const hasAll = state.features.every(f => place.features.includes(f));
+          if (!hasAll) return false;
+        }
+        return true;
+      });
+    }
+
+    // Renderimi kryesor i listës dhe hartës
+    function renderApp() {
+      const filtered = getFilteredPlaces();
+      const listEl = document.getElementById("places-list");
+      const emptyEl = document.getElementById("empty-state");
+      const countEl = document.getElementById("results-count");
+      const mobileCountEl = document.getElementById("mobile-list-count");
+      const statTotalEl = document.getElementById("stat-total");
+
+      countEl.textContent = filtered.length;
+      mobileCountEl.textContent = filtered.length;
+      statTotalEl.textContent = placesData.length;
+
+      // Shfaq/fsheh butonin "Rivendos filtrat"
+      const resetBtn = document.getElementById("reset-filters-btn");
+      if (state.search || state.category !== "all" || state.features.length > 0) {
+        resetBtn.classList.remove("hidden");
+      } else {
+        resetBtn.classList.add("hidden");
+      }
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+      } else {
+        emptyEl.classList.add("hidden");
+        listEl.innerHTML = filtered.map(place => createPlaceCardHTML(place)).join("");
+      }
+
+      renderMapPins(filtered);
+    }
+
+    // Krijimi i HTML-së për çdo kartë vendi
+    function createPlaceCardHTML(place) {
+      const cat = categoryMeta[place.category] || categoryMeta.ambiente;
+      const isSelected = state.selectedPlaceId === place.id;
+
+      const featureBadges = place.features.map(f => {
+        const info = featureLabels[f];
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200">
+          <span>${info.icon}</span>
+          <span>${info.label}</span>
+        </span>`;
+      }).join("");
+
+      return `
+        <article
+          id="card-${place.id}"
+          class="bg-white rounded-3xl border-2 ${isSelected ? 'border-brand-teal ring-4 ring-teal-500/15' : 'border-slate-200 hover:border-slate-300'} p-5 shadow-sm transition-all"
+        >
+          <!-- Rreshti i sipërm: Kategoria + Shenja e verifikuar Pa Shkallë -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold border ${cat.bgClass}">
+                ${cat.label}
+              </span>
+              <span class="text-xs font-bold text-slate-500">
+                📍 ${place.city} • ${place.distance}
+              </span>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300">
+              <span>♿</span>
+              <span>${place.badgeText}</span>
+            </span>
+          </div>
+
+          <!-- Titulli dhe adresa -->
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h4 class="font-display font-extrabold text-xl text-slate-900 leading-snug">
+                ${place.name}
+              </h4>
+              <p class="text-sm text-slate-600 font-medium mt-0.5">
+                ${place.address}
+              </p>
+            </div>
+            <div class="text-right shrink-0 bg-slate-50 px-3 py-1.5 rounded-2xl border border-slate-200">
+              <div class="text-sm font-extrabold text-slate-900">★ ${place.rating.toFixed(1)}</div>
+              <div class="text-[11px] font-semibold text-slate-500">${place.verifiedCount} verifikime</div>
+            </div>
+          </div>
+
+          <!-- Përshkrimi praktik i hyrjes -->
+          <div class="mt-3.5 p-3.5 rounded-2xl bg-teal-50/70 border border-teal-200/80 text-slate-800 text-sm font-medium flex items-start gap-2.5">
+            <span class="text-teal-700 text-base mt-0.5">✓</span>
+            <p>${place.entranceSummary}</p>
+          </div>
+
+          <!-- Etiketat e lehtësirave -->
+          <div class="mt-3.5 flex flex-wrap gap-2">
+            ${featureBadges}
+          </div>
+
+          <!-- Butonat e veprimit -->
+          <div class="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+            <button
+              type="button"
+              onclick="focusOnMap(${place.id})"
+              class="min-h-[46px] px-4 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm flex items-center gap-2 transition"
+            >
+              <span>🗺️</span>
+              <span>Trego në hartë</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="openDetailModal(${place.id})"
+              class="min-h-[46px] px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm flex items-center gap-2 transition"
+            >
+              <span>Shiko detajet e aksesit</span>
+              <span>→</span>
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    // Renderimi i pikave (pins) në hartën SVG
+    function renderMapPins(places) {
+      const layer = document.getElementById("map-pins-layer");
+      layer.innerHTML = places.map(place => {
+        const cat = categoryMeta[place.category] || categoryMeta.ambiente;
+        const isSelected = state.selectedPlaceId === place.id;
+        const scale = isSelected ? 1.25 : 1;
+
+        return `
+          <g
+            transform="translate(${place.coords.x}, ${place.coords.y}) scale(${scale})"
+            class="cursor-pointer transition-transform"
+            onclick="selectPin(${place.id})"
+            role="button"
+            tabindex="0"
+            aria-label="${place.name}, ${place.badgeText}"
+          >
+            ${isSelected ? `<circle r="24" fill="${cat.color}" opacity="0.25" class="pin-pulse" />` : ''}
+            <path
+              d="M 0 -32 C -11 -32 -20 -23 -20 -12 C -20 3 0 18 0 18 C 0 18 20 3 20 -12 C 20 -23 11 -32 0 -32 Z"
+              fill="${cat.color}"
+              stroke="#FFFFFF"
+              stroke-width="3"
+            />
+            <circle cx="0" cy="-13" r="7" fill="#FFFFFF" />
+            <text x="0" y="-9.5" text-anchor="middle" fill="${cat.color}" font-size="10" font-weight="800">♿</text>
+          </g>
+        `;
+      }).join("");
+    }
+
+    // Klikimi i një pike në hartë
+    function selectPin(id) {
+      state.selectedPlaceId = id;
+      const place = placesData.find(p => p.id === id);
+      if (!place) return;
+
+      renderApp();
+
+      const popup = document.getElementById("map-popup");
+      popup.classList.remove("hidden");
+      popup.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-emerald-100 text-emerald-900 mb-1">
+              ${place.badgeText}
+            </span>
+            <h4 class="font-display font-bold text-base text-slate-900 leading-tight">${place.name}</h4>
+            <p class="text-xs text-slate-600 mt-0.5">${place.address}, ${place.city}</p>
+          </div>
+          <button
+            type="button"
+            onclick="closeMapPopup()"
+            aria-label="Mbyll"
+            class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="mt-2.5 flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-teal-800 truncate">${place.entranceSummary}</span>
+          <button
+            type="button"
+            onclick="openDetailModal(${place.id})"
+            class="px-3 py-1.5 rounded-lg bg-brand-teal text-white font-bold text-xs shrink-0 hover:bg-brand-tealDark"
+          >
+            Detajet
+          </button>
+        </div>
+      `;
+    }
+
+    function closeMapPopup() {
+      state.selectedPlaceId = null;
+      document.getElementById("map-popup").classList.add("hidden");
+      renderApp();
+    }
+
+    // Fokuso një vend në hartë (edhe në mobile kalon te pamja e hartës)
+    function focusOnMap(id) {
+      if (window.innerWidth < 1024) {
+        switchMobileView("map");
+      }
+      selectPin(id);
+      document.getElementById("map-panel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    // Hapja e modalit të detajeve të plota
+    function openDetailModal(id) {
+      const place = placesData.find(p => p.id === id);
+      if (!place) return;
+
+      const cat = categoryMeta[place.category] || categoryMeta.ambiente;
+      const modal = document.getElementById("detail-modal");
+      const content = document.getElementById("detail-content");
+
+      const notesHTML = place.notes.map(n => `
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="text-xs font-extrabold text-slate-800">✓ ${n.author} <span class="font-normal text-slate-500">• Përdorues i verifikuar</span></div>
+          <p class="text-sm text-slate-700 mt-1">${n.text}</p>
+        </div>
+      `).join("");
+
+      content.innerHTML = `
+        <div class="px-6 py-5 bg-slate-900 text-white flex items-start justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-400 text-slate-950">
+                ${place.badgeText}
+              </span>
+              <span class="text-xs font-bold text-slate-300">${cat.label} • ${place.city}</span>
+            </div>
+            <h3 id="detail-title" class="font-display font-extrabold text-2xl">${place.name}</h3>
+            <p class="text-sm text-slate-300 mt-0.5">📍 ${place.address}</p>
+          </div>
+          <button
+            type="button"
+            onclick="closeDetailModal()"
+            aria-label="Mbyll detajet"
+            class="w-11 h-11 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-lg flex items-center justify-center shrink-0"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+          <!-- Lista e kontrollit teknik të aksesueshmërisë -->
+          <div>
+            <h4 class="font-display font-bold text-base text-slate-900 mb-3">
+              📋 Skeda Teknike e Aksesueshmërisë
+            </h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <div class="p-3.5 rounded-2xl bg-teal-50 border border-teal-200">
+                <div class="text-xs font-bold text-teal-800 uppercase">Hyrja Kryesore</div>
+                <div class="font-bold text-slate-900 mt-0.5">${place.checklist.entrance}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                <div class="text-xs font-bold text-slate-500 uppercase">Gjerësia &amp; Pjerrësia e Rampës</div>
+                <div class="font-bold text-slate-900 mt-0.5">${place.checklist.rampWidth}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                <div class="text-xs font-bold text-slate-500 uppercase">Gjerësia e Derës</div>
+                <div class="font-bold text-slate-900 mt-0.5">${place.checklist.doorWidth}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                <div class="text-xs font-bold text-slate-500 uppercase">Tualeti i Përshtatur</div>
+                <div class="font-bold text-slate-900 mt-0.5">${place.checklist.restroom}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                <div class="text-xs font-bold text-slate-500 uppercase">Parkimi i Afërt</div>
+                <div class="font-bold text-slate-900 mt-0.5">${place.checklist.parking}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                <div class="text-xs font-bold text-slate-500 uppercase">Suporti nga Stafi</div>
+                <div class="font-bold text-slate-900 mt-0.5">${place.checklist.staffNote}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shënime nga komuniteti -->
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <h4 class="font-display font-bold text-base text-slate-900">
+                💬 Përvoja e Komunitetit (${place.notes.length})
+              </h4>
+              <button
+                type="button"
+                onclick="confirmPlaceAccessibility(${place.id})"
+                class="min-h-[40px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition"
+              >
+                <span>👍 Konfirmo që është Pa Shkallë (${place.verifiedCount})</span>
+              </button>
+            </div>
+            <div class="space-y-2.5">
+              ${notesHTML}
+            </div>
+          </div>
+        </div>
+      `;
+
+      modal.classList.remove("hidden");
+    }
+
+    function closeDetailModal() {
+      document.getElementById("detail-modal").classList.add("hidden");
+    }
+
+    function confirmPlaceAccessibility(id) {
+      const place = placesData.find(p => p.id === id);
+      if (!place) return;
+      place.verifiedCount += 1;
+      openDetailModal(id);
+      renderApp();
+      showToast("Faleminderit! Konfirmimi yt u regjistrua.");
+    }
+
+    // Funksionet e kërkimit dhe filtrave
+    function handleSearch(val) {
+      state.search = val;
+      const clearBtn = document.getElementById("clear-search-btn");
+      if (val.trim().length > 0) {
+        clearBtn.classList.remove("hidden");
+        clearBtn.classList.add("flex");
+      } else {
+        clearBtn.classList.add("hidden");
+        clearBtn.classList.remove("flex");
+      }
+      renderApp();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById("search-input");
+      input.value = "";
+      handleSearch("");
+      input.focus();
+    }
+
+    function setCategory(cat) {
+      state.category = cat;
+      document.querySelectorAll(".category-btn").forEach(btn => {
+        const isCurrent = btn.dataset.category === cat;
+        if (isCurrent) {
+          btn.classList.remove("bg-white", "text-slate-700", "border-slate-300");
+          btn.classList.add("bg-slate-900", "text-white", "border-slate-900");
+        } else {
+          btn.classList.add("bg-white", "text-slate-700", "border-slate-300");
+          btn.classList.remove("bg-slate-900", "text-white", "border-slate-900");
+        }
+      });
+      renderApp();
+    }
+
+    function toggleFeatureFilter(feature) {
+      const idx = state.features.indexOf(feature);
+      if (idx > -1) {
+        state.features.splice(idx, 1);
+      } else {
+        state.features.push(feature);
+      }
+
+      document.querySelectorAll(".feature-btn").forEach(btn => {
+        const active = state.features.includes(btn.dataset.feature);
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+        if (active) {
+          btn.classList.remove("border-slate-300", "bg-slate-50", "text-slate-800");
+          btn.classList.add("border-brand-teal", "bg-teal-50", "text-teal-900", "ring-2", "ring-teal-500/20");
+        } else {
+          btn.classList.add("border-slate-300", "bg-slate-50", "text-slate-800");
+          btn.classList.remove("border-brand-teal", "bg-teal-50", "text-teal-900", "ring-2", "ring-teal-500/20");
+        }
+      });
+
+      renderApp();
+    }
+
+    function resetAllFilters() {
+      state.search = "";
+      state.category = "all";
+      state.features = [];
+      document.getElementById("search-input").value = "";
+      document.getElementById("clear-search-btn").classList.add("hidden");
+      setCategory("all");
+      document.querySelectorAll(".feature-btn").forEach(btn => {
+        btn.setAttribute("aria-pressed", "false");
+        btn.classList.add("border-slate-300", "bg-slate-50", "text-slate-800");
+        btn.classList.remove("border-brand-teal", "bg-teal-50", "text-teal-900", "ring-2", "ring-teal-500/20");
+      });
+      renderApp();
+    }
+
+    // Shtimi i një vendi të ri
+    function openAddModal() {
+      document.getElementById("add-modal").classList.remove("hidden");
+    }
+
+    function closeAddModal() {
+      document.getElementById("add-modal").classList.add("hidden");
+    }
+
+    function submitNewPlace(e) {
+      e.preventDefault();
+      const name = document.getElementById("new-name").value.trim();
+      const category = document.getElementById("new-category").value;
+      const city = document.getElementById("new-city").value.trim();
+      const address = document.getElementById("new-address").value.trim();
+      const entrance = document.getElementById("new-entrance").value.trim();
+
+      const checkedFeatures = Array.from(document.querySelectorAll('input[name="features"]:checked')).map(el => el.value);
+      if (checkedFeatures.length === 0) checkedFeatures.push("ramp");
+
+      const newPlace = {
+        id: Date.now(),
+        name,
+        category,
+        city,
+        address,
+        distance: "250 m",
+        rating: 5.0,
+        verifiedCount: 1,
+        badgeText: "Pa Shkallë ✓",
+        entranceSummary: entrance,
+        features: checkedFeatures,
+        checklist: {
+          entrance: entrance,
+          rampWidth: "E verifikuar nga komuniteti (≥ 120 cm)",
+          doorWidth: "Hyrje e përshtatur",
+          restroom: checkedFeatures.includes("toilet") ? "Tualet i përshtatur i disponueshëm" : "Nuk është specifikuar",
+          parking: "Pranë hyrjes",
+          staffNote: checkedFeatures.includes("staff") ? "Staf i gatshëm për ndihmë" : "Akses i pavarur"
+        },
+        coords: {
+          x: Math.floor(120 + Math.random() * 360),
+          y: Math.floor(90 + Math.random() * 320)
+        },
+        notes: [
+          { author: "Kontribues i ri", text: "Shtuar sapo në hartën Pa Shkallë." }
+        ]
+      };
+
+      placesData.unshift(newPlace);
+      e.target.reset();
+      closeAddModal();
+      renderApp();
+      showToast(`"${name}" u shtua me sukses në hartë!`);
+    }
+
+    // Kontrollet e Zoom-it të hartës
+    function zoomMap(delta) {
+      state.mapScale = Math.min(1.6, Math.max(0.85, state.mapScale + delta));
+      document.getElementById("map-viewport").style.transform = `scale(${state.mapScale})`;
+    }
+
+    function resetMapZoom() {
+      state.mapScale = 1;
+      document.getElementById("map-viewport").style.transform = "scale(1)";
+    }
+
+    // Kalimi mes Listës dhe Hartës në ekrane mobile
+    function switchMobileView(view) {
+      const listPanel = document.getElementById("list-panel");
+      const mapPanel = document.getElementById("map-panel");
+      const tabList = document.getElementById("mobile-tab-list");
+      const tabMap = document.getElementById("mobile-tab-map");
+
+      if (view === "map") {
+        listPanel.classList.add("hidden", "lg:block");
+        mapPanel.classList.remove("hidden");
+        tabMap.classList.add("bg-white", "text-slate-900", "shadow-sm");
+        tabMap.classList.remove("text-slate-700");
+        tabList.classList.remove("bg-white", "text-slate-900", "shadow-sm");
+        tabList.classList.add("text-slate-700");
+      } else {
+        listPanel.classList.remove("hidden");
+        mapPanel.classList.add("hidden", "lg:block");
+        tabList.classList.add("bg-white", "text-slate-900", "shadow-sm");
+        tabList.classList.remove("text-slate-700");
+        tabMap.classList.remove("bg-white", "text-slate-900", "shadow-sm");
+        tabMap.classList.add("text-slate-700");
+      }
+    }
+
+    // Zmadhimi i tekstit për aksesueshmëri shtesë
+    function toggleTextScale() {
+      state.largeText = !state.largeText;
+      const btn = document.getElementById("toggle-large-text");
+      btn.setAttribute("aria-pressed", state.largeText ? "true" : "false");
+      if (state.largeText) {
+        document.documentElement.style.fontSize = "18px";
+        btn.classList.add("bg-brand-teal", "text-white", "border-brand-teal");
+        btn.classList.remove("bg-slate-50", "text-slate-800");
+        showToast("U aktivizua teksti i madh për lexim më të lehtë.");
+      } else {
+        document.documentElement.style.fontSize = "16px";
+        btn.classList.remove("bg-brand-teal", "text-white", "border-brand-teal");
+        btn.classList.add("bg-slate-50", "text-slate-800");
+      }
+    }
+
+    // Njoftim Toast
+    function showToast(message) {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      toast.className = "bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl border border-slate-700 text-sm font-bold flex items-center gap-2.5 transition-all";
+      toast.innerHTML = `<span class="text-emerald-400 text-base">✓</span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // Mbyllja e modaleve me tastin ESC
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeDetailModal();
+        closeAddModal();
+      }
+    });
+
+    // Nisja fillestare
+    renderApp();
+  </script>
+</body>
+</html>
